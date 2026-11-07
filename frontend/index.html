@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Mis tareas | TaskFlow</title>
+
+  <link
+    rel="stylesheet"
+    href="styles.css"
+  >
+
+</head>
+
+
+<body class="pagina-principal">
+
+
+  <!-- =====================================
+       ENCABEZADO
+  ====================================== -->
+
+  <header class="main-header">
+
+    <div class="header-container">
+
+      <div class="brand">
+
+        <div
+          class="logo"
+          aria-hidden="true"
+        >
+          ✓
+        </div>
+
+        <div>
+
+          <h1>TaskFlow</h1>
+
+          <p>
+            Gestor de tareas
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <!-- Usuario -->
+
+      <div class="user-area">
+
+        <span id="nombre-usuario">
+          Usuario
+        </span>
+
+        <button
+          type="button"
+          id="btn-logout"
+          class="btn-logout"
+        >
+          Cerrar sesión
+        </button>
+
+      </div>
+
+    </div>
+
+  </header>
+
+
+  <!-- =====================================
+       CONTENIDO PRINCIPAL
+  ====================================== -->
+
+  <main class="dashboard-container">
+
+
+    <!-- =====================================
+         BIENVENIDA
+    ====================================== -->
+
+    <section class="welcome-section">
+
+      <h2>
+        Mis tareas
+      </h2>
+
+      <p>
+        Crea, organiza y administra
+        tus actividades desde TaskFlow.
+      </p>
+
+    </section>
+
+
+    <!-- =====================================
+         CREAR NUEVA TAREA
+    ====================================== -->
+
+    <section class="task-form-card">
+
+      <h2>
+        Agregar nueva tarea
+      </h2>
+
+
+      <form id="task-form">
+
+
+        <!-- Título -->
+
+        <div class="form-group">
+
+          <label for="task-title">
+            Título
+          </label>
+
+          <input
+            type="text"
+            id="task-title"
+            name="title"
+            placeholder="Escribe el título de la tarea"
+            minlength="3"
+            maxlength="120"
+            required
+          >
+
+        </div>
+
+
+        <!-- Descripción -->
+
+        <div class="form-group">
+
+          <label for="task-description">
+            Descripción
+          </label>
+
+          <textarea
+            id="task-description"
+            name="description"
+            placeholder="Describe brevemente la tarea"
+            maxlength="500"
+            rows="4"
+          ></textarea>
+
+        </div>
+
+
+        <!-- Mensajes -->
+
+        <p
+          id="mensaje-tarea"
+          class="mensaje"
+          role="alert"
+          aria-live="polite"
+        ></p>
+
+
+        <!-- Botón -->
+
+        <button
+          type="submit"
+          class="btn-primary"
+        >
+          Agregar tarea
+        </button>
+
+      </form>
+
+    </section>
+
+
+    <!-- =====================================
+         RESUMEN
+    ====================================== -->
+
+    <section class="summary-section">
+
+      <h2>
+        Resumen
+      </h2>
+
+
+      <div class="summary-grid">
+
+
+        <!-- Total -->
+
+        <article class="summary-card">
+
+          <span
+            id="total-tareas"
+            class="summary-number"
+          >
+            0
+          </span>
+
+          <span class="summary-label">
+            Total
+          </span>
+
+        </article>
+
+
+        <!-- Pendientes -->
+
+        <article class="summary-card pending">
+
+          <span
+            id="tareas-pendientes"
+            class="summary-number"
+          >
+            0
+          </span>
+
+          <span class="summary-label">
+            Pendientes
+          </span>
+
+        </article>
+
+
+        <!-- Completadas -->
+
+        <article class="summary-card completed">
+
+          <span
+            id="tareas-completadas"
+            class="summary-number"
+          >
+            0
+          </span>
+
+          <span class="summary-label">
+            Completadas
+          </span>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+    <!-- =====================================
+         LISTA DE TAREAS
+    ====================================== -->
+
+    <section class="tasks-section">
+
+      <div class="tasks-header">
+
+        <h2>
+          Lista de tareas
+        </h2>
+
+        <button
+          type="button"
+          id="btn-recargar"
+          class="btn-secondary"
+        >
+          Actualizar
+        </button>
+
+      </div>
+
+
+      <!--
+        JavaScript agregará aquí
+        dinámicamente las tareas
+        obtenidas desde MongoDB.
+      -->
+
+      <ul
+        id="lista-tareas"
+        class="tasks-list"
+        aria-label="Lista de tareas"
+      >
+      </ul>
+
+
+      <!-- Lista vacía -->
+
+      <p
+        id="lista-vacia"
+        class="empty-message"
+      >
+        No hay tareas registradas.
+      </p>
+
+
+      <!-- Error de API -->
+
+      <p
+        id="mensaje-api"
+        class="mensaje"
+        role="alert"
+        aria-live="polite"
+      ></p>
+
+    </section>
+
+
+  </main>
+
+
+  <!-- =====================================
+       PIE DE PÁGINA
+  ====================================== -->
+
+  <footer class="main-footer">
+
+    <p>
+      &copy; 2026 TaskFlow.
+      Aplicación Full Stack de gestión de tareas.
+    </p>
+
+  </footer>
+
+
+  <!-- =====================================
+       JAVASCRIPT
+  ====================================== -->
+
+  <script src="app.js"></script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>Iniciar sesión | TaskFlow</title>
+
+  <link
+    rel="stylesheet"
+    href="styles.css"
+  >
+
+</head>
+
+
+<body class="pagina-autenticacion">
+
+  <main class="auth-container">
+
+    <section class="auth-card">
+
+      <!-- Logo / nombre -->
+
+      <div class="auth-header">
+
+        <div
+          class="logo"
+          aria-hidden="true"
+        >
+          ✓
+        </div>
+
+        <h1>TaskFlow</h1>
+
+        <p>
+          Gestiona tus tareas de forma
+          sencilla y eficiente.
+        </p>
+
+      </div>
+
+
+      <!-- Formulario -->
+
+      <form id="login-form">
+
+        <h2>Iniciar sesión</h2>
+
+
+        <!-- Correo -->
+
+        <div class="form-group">
+
+          <label for="email">
+            Correo electrónico
+          </label>
+
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="ejemplo@correo.com"
+            autocomplete="email"
+            required
+          >
+
+        </div>
+
+
+        <!-- Contraseña -->
+
+        <div class="form-group">
+
+          <label for="password">
+            Contraseña
+          </label>
+
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Ingresa tu contraseña"
+            autocomplete="current-password"
+            minlength="6"
+            required
+          >
+
+        </div>
+
+
+        <!-- Mensajes -->
+
+        <p
+          id="mensaje-login"
+          class="mensaje"
+          role="alert"
+          aria-live="polite"
+        ></p>
+
+
+        <!-- Botón -->
+
+        <button
+          type="submit"
+          class="btn-primary"
+        >
+          Iniciar sesión
+        </button>
+
+      </form>
+
+
+      <!-- Registro -->
+
+      <div class="auth-footer">
+
+        <p>
+          ¿No tienes una cuenta?
+
+          <a href="register.html">
+            Crear cuenta
+          </a>
+        </p>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- JavaScript -->
+
+  <script src="app.js"></script>
+
+</body>
+
+</html>
