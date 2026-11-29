@@ -1,6 +1,6 @@
 // ==========================================
 // CONTROLADOR DE TAREAS
-// CRUD: CREATE, READ, UPDATE, DELETE
+// CRUD + FILTROS + BÚSQUEDA + PAGINACIÓN
 // ==========================================
 
 const Task = require("../models/Task");
@@ -17,13 +17,19 @@ const crearTarea = async (req, res) => {
 
     const {
       title,
-      description
+      description,
+      priority,
+      dueDate
     } = req.body;
 
 
     // Validar título
 
-    if (!title || title.trim() === "") {
+    if (
+      !title ||
+      typeof title !== "string" ||
+      title.trim() === ""
+    ) {
 
       return res.status(400).json({
         success: false,
@@ -34,18 +40,77 @@ const crearTarea = async (req, res) => {
     }
 
 
-    // Crear tarea relacionada con el usuario
+    // Validar prioridad
+
+    const prioridadesPermitidas = [
+      "low",
+      "medium",
+      "high"
+    ];
+
+
+    if (
+      priority !== undefined &&
+      !prioridadesPermitidas.includes(priority)
+    ) {
+
+      return res.status(400).json({
+        success: false,
+        message:
+          "La prioridad debe ser low, medium o high"
+      });
+
+    }
+
+
+    // Validar fecha de vencimiento
+
+    let fechaVencimiento = null;
+
+
+    if (dueDate) {
+
+      fechaVencimiento =
+        new Date(dueDate);
+
+
+      if (
+        Number.isNaN(
+          fechaVencimiento.getTime()
+        )
+      ) {
+
+        return res.status(400).json({
+          success: false,
+          message:
+            "La fecha de vencimiento no es válida"
+        });
+
+      }
+
+    }
+
+
+    // Crear tarea asociada al usuario
 
     const tarea = await Task.create({
 
-      title: title.trim(),
+      title:
+        title.trim(),
 
       description:
-        description
+        typeof description === "string"
           ? description.trim()
           : "",
 
-      owner: req.user._id
+      priority:
+        priority || "medium",
+
+      dueDate:
+        fechaVencimiento,
+
+      owner:
+        req.user._id
 
     });
 
@@ -57,7 +122,8 @@ const crearTarea = async (req, res) => {
       message:
         "Tarea creada correctamente",
 
-      task: tarea
+      task:
+        tarea
 
     });
 
@@ -85,28 +151,294 @@ const crearTarea = async (req, res) => {
 
 
 // ==========================================
-// OBTENER TODAS LAS TAREAS DEL USUARIO
+// OBTENER TAREAS DEL USUARIO
 // GET /api/tasks
+//
+// Ejemplos:
+//
+// /api/tasks
+// /api/tasks?completed=false
+// /api/tasks?priority=high
+// /api/tasks?search=reporte
+// /api/tasks?page=1&limit=5
+//
+// También se pueden combinar:
+// /api/tasks?completed=false&priority=high&page=1&limit=5
 // ==========================================
 
 const obtenerTareas = async (req, res) => {
 
   try {
 
-    const tareas = await Task.find({
-      owner: req.user._id
-    }).sort({
-      createdAt: -1
-    });
+    const {
+      completed,
+      priority,
+      search,
+      page = 1,
+      limit = 5
+    } = req.query;
 
+
+    // ======================================
+    // VALIDAR PAGINACIÓN
+    // ======================================
+
+    const pagina =
+      Number(page);
+
+
+    const limite =
+      Number(limit);
+
+
+    if (
+      !Number.isInteger(pagina) ||
+      pagina < 1
+    ) {
+
+      return res.status(400).json({
+
+        success: false,
+
+        message:
+          "El número de página debe ser un entero mayor que cero"
+
+      });
+
+    }
+
+
+    if (
+      !Number.isInteger(limite) ||
+      limite < 1 ||
+      limite > 50
+    ) {
+
+      return res.status(400).json({
+
+        success: false,
+
+        message:
+          "El límite debe ser un entero entre 1 y 50"
+
+      });
+
+    }
+
+
+    // ======================================
+    // CONSTRUIR FILTRO
+    // ======================================
+
+    const filtro = {
+
+      owner:
+        req.user._id
+
+    };
+
+
+    // ======================================
+    // FILTRO POR ESTADO
+    // ======================================
+
+    if (completed !== undefined) {
+
+      if (
+        completed !== "true" &&
+        completed !== "false"
+      ) {
+
+        return res.status(400).json({
+
+          success: false,
+
+          message:
+            "El filtro completed debe ser true o false"
+
+        });
+
+      }
+
+
+      filtro.completed =
+        completed === "true";
+
+    }
+
+
+    // ======================================
+    // FILTRO POR PRIORIDAD
+    // ======================================
+
+    if (priority !== undefined) {
+
+      const prioridadesPermitidas = [
+        "low",
+        "medium",
+        "high"
+      ];
+
+
+      if (
+        !prioridadesPermitidas.includes(
+          priority
+        )
+      ) {
+
+        return res.status(400).json({
+
+          success: false,
+
+          message:
+            "La prioridad debe ser low, medium o high"
+
+        });
+
+      }
+
+
+      filtro.priority =
+        priority;
+
+    }
+
+
+    // ======================================
+    // BÚSQUEDA
+    // ======================================
+
+    if (
+      typeof search === "string" &&
+      search.trim() !== ""
+    ) {
+
+      // Escapar caracteres especiales
+      // de expresiones regulares.
+
+      const textoSeguro =
+        search
+          .trim()
+          .replace(
+            /[.*+?^${}()|[\]\\]/g,
+            "\\$&"
+          );
+
+
+      filtro.$or = [
+
+        {
+          title: {
+            $regex:
+              textoSeguro,
+
+            $options:
+              "i"
+          }
+        },
+
+        {
+          description: {
+            $regex:
+              textoSeguro,
+
+            $options:
+              "i"
+          }
+        }
+
+      ];
+
+    }
+
+
+    // ======================================
+    // CONTAR RESULTADOS
+    // ======================================
+
+    const total =
+      await Task.countDocuments(
+        filtro
+      );
+
+
+    // ======================================
+    // CONSULTAR CON PAGINACIÓN
+    // ======================================
+
+    const tareas =
+      await Task.find(
+        filtro
+      )
+
+        .sort({
+          createdAt: -1
+        })
+
+        .skip(
+          (pagina - 1) * limite
+        )
+
+        .limit(
+          limite
+        );
+
+
+    const totalPaginas =
+      Math.ceil(
+        total / limite
+      );
+
+
+    // ======================================
+    // RESPUESTA
+    // ======================================
 
     return res.status(200).json({
 
       success: true,
 
-      count: tareas.length,
+      count:
+        tareas.length,
 
-      tasks: tareas
+      total,
+
+      pagination: {
+
+        page:
+          pagina,
+
+        limit:
+          limite,
+
+        totalPages:
+          totalPaginas,
+
+        hasPreviousPage:
+          pagina > 1,
+
+        hasNextPage:
+          pagina < totalPaginas
+
+      },
+
+      filters: {
+
+        completed:
+          completed ?? null,
+
+        priority:
+          priority ?? null,
+
+        search:
+          search
+            ? search.trim()
+            : ""
+
+      },
+
+      tasks:
+        tareas
 
     });
 
@@ -134,7 +466,7 @@ const obtenerTareas = async (req, res) => {
 
 
 // ==========================================
-// OBTENER UNA TAREA
+// OBTENER UNA TAREA POR ID
 // GET /api/tasks/:id
 // ==========================================
 
@@ -143,13 +475,16 @@ const obtenerTareaPorId =
 
     try {
 
-      const tarea = await Task.findOne({
+      const tarea =
+        await Task.findOne({
 
-        _id: req.params.id,
+          _id:
+            req.params.id,
 
-        owner: req.user._id
+          owner:
+            req.user._id
 
-      });
+        });
 
 
       if (!tarea) {
@@ -170,7 +505,8 @@ const obtenerTareaPorId =
 
         success: true,
 
-        task: tarea
+        task:
+          tarea
 
       });
 
@@ -207,13 +543,16 @@ const actualizarTarea =
 
     try {
 
-      const tarea = await Task.findOne({
+      const tarea =
+        await Task.findOne({
 
-        _id: req.params.id,
+          _id:
+            req.params.id,
 
-        owner: req.user._id
+          owner:
+            req.user._id
 
-      });
+        });
 
 
       if (!tarea) {
@@ -232,15 +571,23 @@ const actualizarTarea =
 
       const {
         title,
-        description
+        description,
+        completed,
+        priority,
+        dueDate
       } = req.body;
 
 
-      // Actualizar solamente campos enviados
+      // ======================================
+      // TÍTULO
+      // ======================================
 
       if (title !== undefined) {
 
-        if (title.trim() === "") {
+        if (
+          typeof title !== "string" ||
+          title.trim() === ""
+        ) {
 
           return res.status(400).json({
 
@@ -253,16 +600,150 @@ const actualizarTarea =
 
         }
 
+
         tarea.title =
           title.trim();
 
       }
 
 
+      // ======================================
+      // DESCRIPCIÓN
+      // ======================================
+
       if (description !== undefined) {
+
+        if (
+          typeof description !== "string"
+        ) {
+
+          return res.status(400).json({
+
+            success: false,
+
+            message:
+              "La descripción debe ser texto"
+
+          });
+
+        }
+
 
         tarea.description =
           description.trim();
+
+      }
+
+
+      // ======================================
+      // ESTADO
+      // ======================================
+
+      if (completed !== undefined) {
+
+        if (
+          typeof completed !== "boolean"
+        ) {
+
+          return res.status(400).json({
+
+            success: false,
+
+            message:
+              "El estado completed debe ser booleano"
+
+          });
+
+        }
+
+
+        tarea.completed =
+          completed;
+
+      }
+
+
+      // ======================================
+      // PRIORIDAD
+      // ======================================
+
+      if (priority !== undefined) {
+
+        const prioridadesPermitidas = [
+          "low",
+          "medium",
+          "high"
+        ];
+
+
+        if (
+          !prioridadesPermitidas.includes(
+            priority
+          )
+        ) {
+
+          return res.status(400).json({
+
+            success: false,
+
+            message:
+              "La prioridad debe ser low, medium o high"
+
+          });
+
+        }
+
+
+        tarea.priority =
+          priority;
+
+      }
+
+
+      // ======================================
+      // FECHA DE VENCIMIENTO
+      // ======================================
+
+      if (dueDate !== undefined) {
+
+        // Permitir eliminar fecha
+
+        if (
+          dueDate === null ||
+          dueDate === ""
+        ) {
+
+          tarea.dueDate =
+            null;
+
+        } else {
+
+          const nuevaFecha =
+            new Date(dueDate);
+
+
+          if (
+            Number.isNaN(
+              nuevaFecha.getTime()
+            )
+          ) {
+
+            return res.status(400).json({
+
+              success: false,
+
+              message:
+                "La fecha de vencimiento no es válida"
+
+            });
+
+          }
+
+
+          tarea.dueDate =
+            nuevaFecha;
+
+        }
 
       }
 
@@ -277,7 +758,8 @@ const actualizarTarea =
         message:
           "Tarea actualizada correctamente",
 
-        task: tarea
+        task:
+          tarea
 
       });
 
@@ -290,12 +772,28 @@ const actualizarTarea =
       );
 
 
-      return res.status(400).json({
+      if (
+        error.name === "CastError"
+      ) {
+
+        return res.status(400).json({
+
+          success: false,
+
+          message:
+            "Identificador de tarea inválido"
+
+        });
+
+      }
+
+
+      return res.status(500).json({
 
         success: false,
 
         message:
-          "No fue posible actualizar la tarea"
+          "Error interno del servidor"
 
       });
 
@@ -314,13 +812,16 @@ const cambiarEstadoTarea =
 
     try {
 
-      const tarea = await Task.findOne({
+      const tarea =
+        await Task.findOne({
 
-        _id: req.params.id,
+          _id:
+            req.params.id,
 
-        owner: req.user._id
+          owner:
+            req.user._id
 
-      });
+        });
 
 
       if (!tarea) {
@@ -355,7 +856,8 @@ const cambiarEstadoTarea =
             ? "Tarea marcada como completada"
             : "Tarea marcada como pendiente",
 
-        task: tarea
+        task:
+          tarea
 
       });
 
@@ -368,7 +870,23 @@ const cambiarEstadoTarea =
       );
 
 
-      return res.status(400).json({
+      if (
+        error.name === "CastError"
+      ) {
+
+        return res.status(400).json({
+
+          success: false,
+
+          message:
+            "Identificador de tarea inválido"
+
+        });
+
+      }
+
+
+      return res.status(500).json({
 
         success: false,
 
@@ -392,13 +910,16 @@ const eliminarTarea =
 
     try {
 
-      const tarea = await Task.findOne({
+      const tarea =
+        await Task.findOne({
 
-        _id: req.params.id,
+          _id:
+            req.params.id,
 
-        owner: req.user._id
+          owner:
+            req.user._id
 
-      });
+        });
 
 
       if (!tarea) {
@@ -436,7 +957,23 @@ const eliminarTarea =
       );
 
 
-      return res.status(400).json({
+      if (
+        error.name === "CastError"
+      ) {
+
+        return res.status(400).json({
+
+          success: false,
+
+          message:
+            "Identificador de tarea inválido"
+
+        });
+
+      }
+
+
+      return res.status(500).json({
 
         success: false,
 

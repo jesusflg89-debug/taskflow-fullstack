@@ -10,10 +10,13 @@ const User = require("../models/User");
 // GENERAR TOKEN JWT
 // ==========================================
 
-const generarToken = (userId) => {
+const generarToken = (usuario) => {
 
   return jwt.sign(
-    { id: userId },
+    {
+      id: usuario._id,
+      role: usuario.role
+    },
     process.env.JWT_SECRET,
     {
       expiresIn: process.env.JWT_EXPIRES_IN || "2h"
@@ -21,7 +24,6 @@ const generarToken = (userId) => {
   );
 
 };
-
 
 // ==========================================
 // REGISTRAR USUARIO
@@ -81,7 +83,7 @@ const registrarUsuario = async (req, res) => {
     // Crear token JWT
 
     const token = generarToken(
-      usuario._id
+      usuario
     );
 
 
@@ -99,7 +101,8 @@ const registrarUsuario = async (req, res) => {
       user: {
         id: usuario._id,
         name: usuario.name,
-        email: usuario.email
+        email: usuario.email,
+        role: usuario.role
       }
 
     });
@@ -201,7 +204,7 @@ const iniciarSesion = async (req, res) => {
     // Generar JWT
 
     const token = generarToken(
-      usuario._id
+      usuario
     );
 
 
@@ -217,7 +220,8 @@ const iniciarSesion = async (req, res) => {
       user: {
         id: usuario._id,
         name: usuario.name,
-        email: usuario.email
+        email: usuario.email,
+        role: usuario.role
       }
 
     });

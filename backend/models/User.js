@@ -32,8 +32,18 @@ const userSchema = new mongoose.Schema(
       required: [true, "La contraseña es obligatoria"],
       minlength: 6,
       select: false
+    },
+
+    // ==========================================
+    // ROL DEL USUARIO
+    // ==========================================
+
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user"
     }
-  },
+ },
   {
     timestamps: true
   }
@@ -73,7 +83,6 @@ userSchema.methods.compararPassword =
     );
 
   };
-
 
 module.exports = mongoose.model(
   "User",

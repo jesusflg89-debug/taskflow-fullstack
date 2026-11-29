@@ -4,6 +4,7 @@
 
 const mongoose = require("mongoose");
 
+
 const taskSchema = new mongoose.Schema(
   {
 
@@ -18,6 +19,7 @@ const taskSchema = new mongoose.Schema(
       maxlength: 120
     },
 
+
     description: {
       type: String,
       trim: true,
@@ -25,10 +27,33 @@ const taskSchema = new mongoose.Schema(
       default: ""
     },
 
+
     completed: {
       type: Boolean,
       default: false
     },
+
+
+    // ==========================================
+    // PRIORIDAD
+    // ==========================================
+
+    priority: {
+      type: String,
+      enum: ["low", "medium", "high"],
+      default: "medium"
+    },
+
+
+    // ==========================================
+    // FECHA DE VENCIMIENTO
+    // ==========================================
+
+    dueDate: {
+      type: Date,
+      default: null
+    },
+
 
     owner: {
       type: mongoose.Schema.Types.ObjectId,

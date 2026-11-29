@@ -1,12 +1,31 @@
-# Dependencias de Node.js
+# ==========================================
+# TASKFLOW - GITIGNORE
+# ==========================================
+
+# Dependencias del backend
 backend/node_modules/
+
+# Dependencias del frontend React
+frontend-react/node_modules/
 
 # Variables de entorno y secretos
 backend/.env
+frontend-react/.env
+frontend-react/.env.local
+frontend-react/.env.production
+
+# Cobertura de pruebas
+backend/coverage/
+coverage/
+
+# Build del frontend React
+frontend-react/dist/
 
 # Logs
 *.log
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
 # Archivos del sistema operativo
 .DS_Store
@@ -14,3 +33,7 @@ Thumbs.db
 
 # Configuración local de VS Code
 .vscode/
+
+# Archivos temporales
+*.tmp
+*.temp
