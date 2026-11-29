@@ -16,7 +16,7 @@ const User = require("../models/User");
 // TIMEOUT
 // ==========================================
 
-jest.setTimeout(15000);
+jest.setTimeout(20000);
 
 
 // ==========================================
@@ -41,7 +41,7 @@ let token;
 
 
 // ==========================================
-// RESPUESTAS MOCK DE OPEN-METEO
+// RESPUESTA MOCK - GEOCODIFICACION
 // ==========================================
 
 const geocodingMock = {
@@ -50,7 +50,8 @@ const geocodingMock = {
 
     {
 
-      id: 4004898,
+      id:
+        4004898,
 
       name:
         "Hermosillo",
@@ -76,6 +77,10 @@ const geocodingMock = {
 
 };
 
+
+// ==========================================
+// RESPUESTA MOCK - CLIMA
+// ==========================================
 
 const climaMock = {
 
@@ -119,7 +124,7 @@ const climaMock = {
   current: {
 
     time:
-      "2026-11-28T22:45",
+      "2026-11-29T01:00",
 
     interval:
       900,
@@ -171,6 +176,8 @@ beforeAll(async () => {
   }
 
 
+  // Eliminar usuario de pruebas anteriores
+
   await User.deleteOne({
 
     email:
@@ -178,6 +185,8 @@ beforeAll(async () => {
 
   });
 
+
+  // Crear usuario de prueba
 
   const respuesta =
     await request(app)
@@ -245,7 +254,7 @@ afterAll(async () => {
 
 
 // ==========================================
-// SUITE DE CLIMA
+// SUITE
 // ==========================================
 
 describe(
@@ -338,7 +347,11 @@ describe(
           )
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () => ({
@@ -401,10 +414,16 @@ describe(
           );
 
 
+        // Geocodificacion
+
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () =>
@@ -413,10 +432,16 @@ describe(
           });
 
 
+        // Clima
+
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () =>
@@ -481,7 +506,11 @@ describe(
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () =>
@@ -493,7 +522,11 @@ describe(
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () =>
@@ -576,7 +609,11 @@ describe(
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () =>
@@ -588,7 +625,11 @@ describe(
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () =>
@@ -666,7 +707,11 @@ describe(
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () =>
@@ -678,7 +723,11 @@ describe(
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () =>
@@ -736,82 +785,27 @@ describe(
       "Debe manejar un error del servicio de geocodificacion",
       async () => {
 
+        /*
+          Todos los intentos fallan.
+
+          Usamos mockResolvedValue y no
+          mockResolvedValueOnce porque
+          weatherController realiza hasta
+          3 intentos.
+        */
+
         jest
           .spyOn(
             global,
             "fetch"
           )
-          .mockResolvedValueOnce({
+          .mockResolvedValue({
 
-            ok: false
+            ok:
+              false,
 
-          });
-
-
-        const respuesta =
-          await request(app)
-
-            .get(
-              "/api/weather?city=Hermosillo"
-            )
-
-            .set(
-              "Authorization",
-              `Bearer ${token}`
-            );
-
-
-        expect(
-          respuesta.statusCode
-        ).toBe(502);
-
-
-        expect(
-          respuesta.body.success
-        ).toBe(false);
-
-
-        expect(
-          respuesta.body.message
-        ).toMatch(
-          /informaci[oó]n meteorol[oó]gica/i
-        );
-
-      }
-    );
-
-
-    // ======================================
-    // ERROR DEL SERVICIO METEOROLOGICO
-    // ======================================
-
-    test(
-      "Debe manejar un error del servicio meteorologico",
-      async () => {
-
-        const fetchMock =
-          jest.spyOn(
-            global,
-            "fetch"
-          );
-
-
-        fetchMock
-          .mockResolvedValueOnce({
-
-            ok: true,
-
-            json:
-              async () =>
-                geocodingMock
-
-          });
-
-
-        fetchMock
-          .mockResolvedValueOnce({
-
-            ok: false
+            status:
+              503
 
           });
 
@@ -848,7 +842,105 @@ describe(
 
         expect(
           global.fetch
-        ).toHaveBeenCalledTimes(2);
+        ).toHaveBeenCalledTimes(3);
+
+      }
+    );
+
+
+    // ======================================
+    // ERROR DEL SERVICIO METEOROLOGICO
+    // ======================================
+
+    test(
+      "Debe manejar un error del servicio meteorologico",
+      async () => {
+
+        const fetchMock =
+          jest.spyOn(
+            global,
+            "fetch"
+          );
+
+
+        // Primera llamada:
+        // Geocodificacion correcta.
+
+        fetchMock
+          .mockResolvedValueOnce({
+
+            ok:
+              true,
+
+            status:
+              200,
+
+            json:
+              async () =>
+                geocodingMock
+
+          });
+
+
+        /*
+          Las siguientes llamadas representan
+          los 3 intentos contra Forecast.
+        */
+
+        fetchMock
+          .mockResolvedValue({
+
+            ok:
+              false,
+
+            status:
+              503
+
+          });
+
+
+        const respuesta =
+          await request(app)
+
+            .get(
+              "/api/weather?city=Hermosillo"
+            )
+
+            .set(
+              "Authorization",
+              `Bearer ${token}`
+            );
+
+
+        expect(
+          respuesta.statusCode
+        ).toBe(502);
+
+
+        expect(
+          respuesta.body.success
+        ).toBe(false);
+
+
+        expect(
+          respuesta.body.message
+        ).toMatch(
+          /informaci[oó]n meteorol[oó]gica/i
+        );
+
+
+        /*
+          Total:
+          1 geocodificacion
+          +
+          3 intentos forecast
+          =
+          4 llamadas.
+        */
+
+        expect(
+          global.fetch
+        ).toHaveBeenCalledTimes(4);
 
       }
     );
@@ -872,7 +964,11 @@ describe(
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () =>
@@ -884,7 +980,11 @@ describe(
         fetchMock
           .mockResolvedValueOnce({
 
-            ok: true,
+            ok:
+              true,
+
+            status:
+              200,
 
             json:
               async () => ({

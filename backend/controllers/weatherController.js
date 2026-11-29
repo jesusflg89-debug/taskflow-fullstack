@@ -1,7 +1,134 @@
 // ==========================================
+// TASKFLOW
 // CONTROLADOR DE CLIMA
 // API EXTERNA: OPEN-METEO
 // ==========================================
+
+
+// ==========================================
+// FETCH CON TIMEOUT Y REINTENTOS
+// ==========================================
+
+const fetchConReintento = async (
+  url,
+  intentos = 3
+) => {
+
+  let ultimoError;
+
+
+  for (
+    let intento = 1;
+    intento <= intentos;
+    intento++
+  ) {
+
+    try {
+
+      const respuesta =
+        await fetch(
+          url,
+          {
+            signal:
+              AbortSignal.timeout(
+                15000
+              )
+          }
+        );
+
+
+      // Respuesta correcta
+
+      if (respuesta.ok) {
+
+        return respuesta;
+
+      }
+
+
+      // Error HTTP
+
+      ultimoError =
+        new Error(
+          `Open-Meteo respondio HTTP ${respuesta.status}`
+        );
+
+
+      console.error(
+        `Intento ${intento}:`,
+        ultimoError.message
+      );
+
+
+      /*
+        Los errores 4xx normalmente
+        no mejoran mediante reintentos.
+
+        Excepcion:
+        429 = demasiadas solicitudes,
+        por lo que si puede intentarse
+        nuevamente.
+      */
+
+      if (
+        respuesta.status < 500 &&
+        respuesta.status !== 429
+      ) {
+
+        throw ultimoError;
+
+      }
+
+
+    } catch (error) {
+
+      ultimoError =
+        error;
+
+
+      console.error(
+        `Intento ${intento} fallido:`,
+        error.message
+      );
+
+
+      if (error.cause) {
+
+        console.error(
+          "Causa:",
+          error.cause
+        );
+
+      }
+
+    }
+
+
+    // Esperar antes del siguiente intento
+
+    if (
+      intento < intentos
+    ) {
+
+      await new Promise(
+        (resolve) => {
+
+          setTimeout(
+            resolve,
+            intento * 1000
+          );
+
+        }
+      );
+
+    }
+
+  }
+
+
+  throw ultimoError;
+
+};
 
 
 // ==========================================
@@ -9,7 +136,10 @@
 // GET /api/weather?city=Hermosillo
 // ==========================================
 
-const obtenerClima = async (req, res) => {
+const obtenerClima = async (
+  req,
+  res
+) => {
 
   try {
 
@@ -45,7 +175,7 @@ const obtenerClima = async (req, res) => {
 
 
     // ======================================
-    // 1. GEOCODIFICACIÓN
+    // 1. GEOCODIFICACION
     // ======================================
 
     const geocodingURL =
@@ -56,22 +186,24 @@ const obtenerClima = async (req, res) => {
       "&format=json";
 
 
+    console.log(
+      `Consultando ubicación: ${ciudad}`
+    );
+
+
     const respuestaGeocoding =
-      await fetch(geocodingURL);
-
-
-    if (!respuestaGeocoding.ok) {
-
-      throw new Error(
-        "No fue posible consultar la ubicación"
+      await fetchConReintento(
+        geocodingURL
       );
-
-    }
 
 
     const datosGeocoding =
       await respuestaGeocoding.json();
 
+
+    // ======================================
+    // VALIDAR UBICACION
+    // ======================================
 
     if (
       !datosGeocoding.results ||
@@ -94,50 +226,76 @@ const obtenerClima = async (req, res) => {
       datosGeocoding.results[0];
 
 
+    console.log(
+      "Ubicación encontrada:",
+      ubicacion.name,
+      ubicacion.latitude,
+      ubicacion.longitude
+    );
+
+
     // ======================================
-    // 2. CONSULTA METEOROLÓGICA
+    // 2. CONSULTA METEOROLOGICA
     // ======================================
+
+    const variablesActuales = [
+
+      "temperature_2m",
+
+      "relative_humidity_2m",
+
+      "apparent_temperature",
+
+      "precipitation",
+
+      "weather_code",
+
+      "wind_speed_10m"
+
+    ].join(",");
+
 
     const weatherURL =
       "https://api.open-meteo.com/v1/forecast" +
       `?latitude=${ubicacion.latitude}` +
       `&longitude=${ubicacion.longitude}` +
-      "&current=" +
-      [
-        "temperature_2m",
-        "relative_humidity_2m",
-        "apparent_temperature",
-        "precipitation",
-        "weather_code",
-        "wind_speed_10m"
-      ].join(",") +
+      `&current=${variablesActuales}` +
       "&timezone=auto";
 
 
+    console.log(
+      `Consultando clima de ${ubicacion.name}`
+    );
+
+
     const respuestaClima =
-      await fetch(weatherURL);
-
-
-    if (!respuestaClima.ok) {
-
-      throw new Error(
-        "No fue posible consultar el clima"
+      await fetchConReintento(
+        weatherURL
       );
-
-    }
 
 
     const datosClima =
       await respuestaClima.json();
 
 
-    if (!datosClima.current) {
+    // ======================================
+    // VALIDAR RESPUESTA DE CLIMA
+    // ======================================
+
+    if (
+      !datosClima.current
+    ) {
 
       throw new Error(
         "La API meteorológica no devolvió información actual"
       );
 
     }
+
+
+    console.log(
+      `Clima obtenido correctamente para ${ubicacion.name}`
+    );
 
 
     // ======================================
@@ -157,10 +315,12 @@ const obtenerClima = async (req, res) => {
           ubicacion.name,
 
         state:
-          ubicacion.admin1 || null,
+          ubicacion.admin1 ||
+          null,
 
         country:
-          ubicacion.country || null,
+          ubicacion.country ||
+          null,
 
         latitude:
           ubicacion.latitude,
@@ -169,52 +329,76 @@ const obtenerClima = async (req, res) => {
           ubicacion.longitude,
 
         timezone:
-          ubicacion.timezone || null
+          ubicacion.timezone ||
+          datosClima.timezone ||
+          null
 
       },
 
       weather: {
 
         temperature:
-          datosClima.current.temperature_2m,
+          datosClima
+            .current
+            .temperature_2m,
 
         apparentTemperature:
-          datosClima.current.apparent_temperature,
+          datosClima
+            .current
+            .apparent_temperature,
 
         humidity:
-          datosClima.current.relative_humidity_2m,
+          datosClima
+            .current
+            .relative_humidity_2m,
 
         precipitation:
-          datosClima.current.precipitation,
+          datosClima
+            .current
+            .precipitation,
 
         windSpeed:
-          datosClima.current.wind_speed_10m,
+          datosClima
+            .current
+            .wind_speed_10m,
 
         weatherCode:
-          datosClima.current.weather_code,
+          datosClima
+            .current
+            .weather_code,
 
         time:
-          datosClima.current.time
+          datosClima
+            .current
+            .time
 
       },
 
       units: {
 
         temperature:
-          datosClima.current_units
-            ?.temperature_2m || "°C",
+          datosClima
+            .current_units
+            ?.temperature_2m ||
+          "°C",
 
         humidity:
-          datosClima.current_units
-            ?.relative_humidity_2m || "%",
+          datosClima
+            .current_units
+            ?.relative_humidity_2m ||
+          "%",
 
         precipitation:
-          datosClima.current_units
-            ?.precipitation || "mm",
+          datosClima
+            .current_units
+            ?.precipitation ||
+          "mm",
 
         windSpeed:
-          datosClima.current_units
-            ?.wind_speed_10m || "km/h"
+          datosClima
+            .current_units
+            ?.wind_speed_10m ||
+          "km/h"
 
       }
 
@@ -223,10 +407,50 @@ const obtenerClima = async (req, res) => {
 
   } catch (error) {
 
+    // ======================================
+    // LOG DETALLADO PARA PRODUCCION
+    // ======================================
+
     console.error(
       "Error al consultar Open-Meteo:",
       error.message
     );
+
+
+    if (
+      error.cause
+    ) {
+
+      console.error(
+        "Causa real:",
+        error.cause
+      );
+
+
+      if (
+        error.cause.code
+      ) {
+
+        console.error(
+          "Codigo del error:",
+          error.cause.code
+        );
+
+      }
+
+
+      if (
+        error.cause.errors
+      ) {
+
+        console.error(
+          "Errores de conexion:",
+          error.cause.errors
+        );
+
+      }
+
+    }
 
 
     return res.status(502).json({
@@ -242,6 +466,10 @@ const obtenerClima = async (req, res) => {
 
 };
 
+
+// ==========================================
+// EXPORTAR CONTROLADOR
+// ==========================================
 
 module.exports = {
   obtenerClima
